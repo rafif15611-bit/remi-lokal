@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lobby — REMI ROOM</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="brand">♠ REMI ROOM</div>
+    <div>Kode: <strong style="color:var(--accent);">{{ room_code }}</strong></div>
+  </nav>
+
+  <div class="container">
+    <div class="card-panel">
+      <h2>Ruang Tunggu (Lobby)</h2>
+      <p style="color:var(--muted); margin: 6px 0 16px;">
+        Bagikan kode <strong>{{ room_code }}</strong> ke temanmu.
+      </p>
+      <div id="player-list" class="opponents-bar" style="justify-content:flex-start; margin-bottom:20px;"></div>
+      <div style="display:flex; gap:12px;">
+        <button class="btn btn-secondary" onclick="toggleReady()">Siap / Batal</button>
+        <button class="btn btn-primary" onclick="startGame()">Start Game (Host)</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ROOM_CODE = "{{ room_code }}";
+    const socket = io();
+
+    socket.on('connect', () => {
+      socket.emit('join_room_event', {
+        code: ROOM_CODE,
+        name: sessionStorage.getItem('player_name') || 'Player',
+        avatar: sessionStorage.getItem('player_avatar') || '😎'
+      });
+    });
+
+    socket.on('room_state', (state) => {
+      const list = document.getElementById('player-list');
+      list.innerHTML = state.players.map(p => `
+        <div class="player-badge">
+          ${p.avatar} ${p.name} ${p.is_host ? '(Host)' : ''} — ${p.ready ? '✅ Siap' : '⏳ Belum'}
+        </div>
+      `).join('');
+    });
+
+    socket.on('game_started', () => {
+      window.location.href = `/game/${ROOM_CODE}`;
+    });
+
+    socket.on('error_msg', (data) => alert(data.message));
+
+    function toggleReady() {
+      socket.emit('toggle_ready', { code: ROOM_CODE });
+    }
+
+    function startGame() {
+      socket.emit('start_game', { code: ROOM_CODE });
+    }
+  </script>
+</body>
+</html>

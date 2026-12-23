@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>REMI ROOM — Play Together, Anytime.</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="brand">♠ REMI ROOM</div>
+    <button class="btn btn-secondary" onclick="toggleTheme()">🌙 / ☀️</button>
+  </nav>
+
+  <div class="container">
+    <div class="card-panel" style="text-align:center;">
+      <h1>Play Together, Anytime.</h1>
+      <p style="color:var(--muted); margin-top:8px;">
+        Game kartu Remi Multiplayer real-time untuk 2–4 pemain melalui browser.
+      </p>
+    </div>
+
+    <div class="grid-2">
+      <div class="card-panel">
+        <h2>Create Room</h2>
+        <label>Nama Pemain</label>
+        <input id="create-name" placeholder="Masukkan nama kamu" />
+        <label>Avatar</label>
+        <select id="create-avatar">
+          <option value="👑">👑 Crown</option>
+          <option value="😎">😎 Cool</option>
+          <option value="🔥">🔥 Fire</option>
+          <option value="🐱">🐱 Cat</option>
+        </select>
+        <label>Maksimal Pemain</label>
+        <select id="max-players">
+          <option value="2">2 Pemain</option>
+          <option value="3">3 Pemain</option>
+          <option value="4" selected>4 Pemain</option>
+        </select>
+        <button class="btn btn-primary" style="width:100%;" onclick="createRoom()">Buat Ruangan</button>
+      </div>
+
+      <div class="card-panel">
+        <h2>Join Room</h2>
+        <label>Kode Room</label>
+        <input id="join-code" placeholder="Contoh: AB12CD" style="text-transform:uppercase;" />
+        <label>Nama Pemain</label>
+        <input id="join-name" placeholder="Masukkan nama kamu" />
+        <label>Avatar</label>
+        <select id="join-avatar">
+          <option value="😎">😎 Cool</option>
+          <option value="🚀">🚀 Rocket</option>
+          <option value="🦊">🦊 Fox</option>
+          <option value="🎯">🎯 Target</option>
+        </select>
+        <button class="btn btn-primary" style="width:100%;" onclick="joinRoom()">Gabung Ruangan</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const socket = io();
+
+    function toggleTheme() {
+      document.body.classList.toggle('light-mode');
+    }
+
+    function createRoom() {
+      const name = document.getElementById('create-name').value || 'Host';
+      const avatar = document.getElementById('create-avatar').value;
+      const max_players = document.getElementById('max-players').value;
+      sessionStorage.setItem('player_name', name);
+      sessionStorage.setItem('player_avatar', avatar);
+      socket.emit('create_room', { name, avatar, max_players });
+    }
+
+    function joinRoom() {
+      const code = document.getElementById('join-code').value.trim().toUpperCase();
+      const name = document.getElementById('join-name').value || 'Guest';
+      const avatar = document.getElementById('join-avatar').value;
+      if (!code) return alert('Masukkan kode room!');
+      sessionStorage.setItem('player_name', name);
+      sessionStorage.setItem('player_avatar', avatar);
+      socket.emit('join_room_event', { code, name, avatar });
+    }
+
+    socket.on('room_created', (data) => {
+      window.location.href = `/lobby/${data.code}`;
+    });
+
+    socket.on('room_joined', (data) => {
+      window.location.href = `/lobby/${data.code}`;
+    });
+
+    socket.on('error_msg', (data) => alert(data.message));
+  </script>
+</body>
+</html>
